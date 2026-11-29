@@ -20,8 +20,8 @@ services:
     # schema can never lag behind the code that is running.
     #
     # seed-if-empty fills a brand-new database with the demo (admins, teams,
-    # players, payments, games, camps) and leaves any database with users in
-    # it untouched. SEED_ON_DEPLOY=false switches it off.
+    # players, payments, games, camps) and leaves any database that already
+    # has a season untouched. SEED_ON_DEPLOY=false switches it off.
     buildCommand: npm install --include=dev && npm run db:deploy -w server && npm run build -w server && npm run db:seed-if-empty -w server
     startCommand: npm run start -w server
     healthCheckPath: /api/health

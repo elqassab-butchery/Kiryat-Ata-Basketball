@@ -1991,8 +1991,8 @@ table.table tbody tr:hover {
   color: #fff;
   background:
     radial-gradient(760px 360px at 78% 6%, rgba(227, 18, 24, 0.11) 0%, rgba(227, 18, 24, 0) 62%),
-    radial-gradient(520px 320px at 12% 100%, rgba(112, 101, 170, 0.34) 0%, rgba(112, 101, 170, 0) 66%),
-    linear-gradient(152deg, #150e2b 0%, #33235c 46%, #150e2b 100%);
+    radial-gradient(520px 320px at 12% 100%, rgba(59, 91, 196, 0.34) 0%, rgba(59, 91, 196, 0) 66%),
+    linear-gradient(152deg, #0b1331 0%, #1d3178 46%, #0b1331 100%);
 }
 
 /* Two court arcs — a nod to every pitch, court and rink the club plays on. */
@@ -3487,7 +3487,7 @@ html[data-a11y-contrast='high'] {
   --bg: #ffffff;
   --surface: #ffffff;
   --line: #3d4757;
-  --brand-ink: #160f29;
+  --brand-ink: #0b1331;
   --accent-ink: #573b03;
 }
 
@@ -4725,7 +4725,7 @@ a.contact-channel:hover .contact-channel-go {
   min-height: 100vh;
   background:
     radial-gradient(700px 380px at 85% 0%, rgba(227, 18, 24, 0.08), rgba(227, 18, 24, 0) 65%),
-    radial-gradient(640px 360px at 10% 100%, rgba(112, 101, 170, 0.16), rgba(112, 101, 170, 0) 65%),
+    radial-gradient(640px 360px at 10% 100%, rgba(59, 91, 196, 0.16), rgba(59, 91, 196, 0) 65%),
     #fff;
   position: relative;
 }

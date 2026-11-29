@@ -274,7 +274,7 @@ const PRESETS = {
   auto: { background: "var(--color-background, #ffffff)", ink: "var(--color-foreground, #0d0d0d)", accent: "#ff6b2c" },
   paper: { background: "#ffffff", ink: "#0d0d0d", accent: "#ff6b2c" },
   night: { background: "#0e0e10", ink: "#f4f1ea", accent: "#ff8a3d" },
-  riso: { background: "#f4f2ff", ink: "#2433c9", accent: "#ff4f8b" },
+  riso: { background: "#f3f5fb", ink: "#2433c9", accent: "#ff4f8b" },
   sunny: { background: "#ffd94a", ink: "#141414", accent: "#e8402a" },
 }
 
