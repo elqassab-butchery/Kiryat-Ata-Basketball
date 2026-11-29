@@ -46,7 +46,10 @@ services:
         generateValue: true
       # Comma-separated list of allowed browser origins — the Vercel URL(s).
       - key: CORS_ORIGINS
-        sync: false
+        value: https://kiryatata-basketball.vercel.app
+      # Links in emails (and the logo they show) point here.
+      - key: PUBLIC_SITE_URL
+        value: https://kiryatata-basketball.vercel.app
       # The main admin (every permission). The basketball professional admin is 050-111-0001 — see the seed.
       # Each admin's own email is set on their account (Coaches & admins screen).
       - key: ADMIN_PHONE

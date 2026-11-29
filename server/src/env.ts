@@ -184,7 +184,7 @@ const schema = z.object({
   /// The club's public site, used to build links that travel out in messages —
   /// a receipt link has to work when tapped from WhatsApp, so it cannot be
   /// relative and cannot be localhost in production.
-  PUBLIC_SITE_URL: z.string().default('https://kiryat-ata-basketball.vercel.app'),
+  PUBLIC_SITE_URL: z.string().default('https://kiryatata-basketball.vercel.app'),
 
   /**
    * The template that carries an admin's own words to a parent.
