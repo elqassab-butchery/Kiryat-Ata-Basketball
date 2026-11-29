@@ -1,0 +1,60 @@
+{
+  "name": "server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "prisma generate && tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "db:generate": "prisma generate",
+    "db:migrate": "node scripts/guard-local-db.mjs && prisma migrate dev --name init",
+    "db:push": "node scripts/guard-local-db.mjs && prisma db push",
+    "db:seed": "node scripts/guard-local-db.mjs && tsx prisma/seed.ts",
+    "db:studio": "prisma studio",
+    "db:reset": "node scripts/guard-local-db.mjs && prisma migrate reset",
+    "check:billing": "tsx scripts/check-billing.ts",
+    "seed:test": "node scripts/guard-local-db.mjs && tsx scripts/seed-test-family.ts",
+    "sim:inbound": "tsx scripts/simulate-inbound.ts",
+    "db:deploy": "prisma migrate deploy",
+    "fix:subscriptions": "tsx scripts/backfill-subscriptions.ts",
+    "fix:due-dates": "tsx scripts/align-due-dates.ts",
+    "fix:orphan-payments": "tsx scripts/move-payments-to-live-child.ts",
+    "fix:round-installments": "tsx scripts/round-installments.ts"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.22.0",
+    "bcryptjs": "^2.4.3",
+    "compression": "^1.7.5",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "exceljs": "^4.4.0",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.4.1",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "morgan": "^1.10.0",
+    "nodemailer": "^10.0.13",
+    "twilio": "^5.3.6",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/compression": "^1.7.5",
+    "@types/cookie-parser": "^1.4.8",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/jsonwebtoken": "^9.0.7",
+    "@types/morgan": "^1.9.9",
+    "@types/node": "^22.10.1",
+    "@types/nodemailer": "^8.0.1",
+    "prisma": "^5.22.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

@@ -1,0 +1,161 @@
+# Render blueprint for the API. The client is deployed separately on Vercel.
+#
+# Import this from the Render dashboard: New -> Blueprint -> pick this repo.
+# Secrets are marked sync:false so Render prompts for them instead of storing
+# them in git.
+services:
+  - type: web
+    name: kiryat-ata-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: .
+    # The repo is an npm workspace, so install from the root and build the
+    # server package. `prisma generate` runs as part of the server build.
+    # --include=dev is required: NODE_ENV=production below makes npm skip
+    # devDependencies, and the whole TypeScript toolchain (tsc, @types/*) lives
+    # there. Without it the build fails with ~90 missing-declaration errors.
+    #
+    # migrate deploy applies pending migrations on every deploy, so the database
+    # schema can never lag behind the code that is running.
+    buildCommand: npm install --include=dev && npm run db:deploy -w server && npm run build -w server
+    startCommand: npm run start -w server
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # OTP_DEV_MODE must stay false in production: with it on, login codes are
+      # returned in the API response. The server refuses to boot otherwise.
+      - key: OTP_DEV_MODE
+        value: "false"
+      # Public demo: login codes are shown on the login screen. Set to "false"
+      # (with an email provider configured) before real families use the site.
+      - key: DEMO_MODE
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      # Comma-separated list of allowed browser origins — the Vercel URL(s).
+      - key: CORS_ORIGINS
+        sync: false
+      # The main admin (every permission). The basketball professional admin is 050-111-0001 — see the seed.
+      # Each admin's own email is set on their account (Coaches & admins screen).
+      - key: ADMIN_PHONE
+        value: "0501110000"
+      # The club's shared inbox(es), comma-separated. Gets every new sign-up
+      # alert, in addition to the club's admins.
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_NAME
+        value: מנהל ראשי — עירוני קריית אתא
+      - key: DEFAULT_COUNTRY_CODE
+        value: "+972"
+      # Email is the club's channel: login codes, practice changes, games,
+      # announcements, reminders, receipts and registration news. Set
+      # BREVO_API_KEY (or RESEND_API_KEY) and MAIL_FROM below for it to send.
+      # "whatsapp" switches back to Twilio (every TWILIO_* key then needed).
+      - key: MESSAGE_CHANNEL
+        value: email
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "587"
+      # Email leaves over HTTPS, not SMTP: this host blocks outbound SMTP on
+      # every port, so nodemailer times out before it reaches a mail server.
+      # Set one of these — Brevo verifies a single address, Resend
+      # authenticates a domain — and it is used in preference to SMTP below.
+      # The address mail is sent FROM. It must be one the provider has
+      # verified, and it is not the same thing as an address the club reads
+      # — ADMIN_EMAIL below is who receives, this is who it comes from.
+      - key: MAIL_FROM
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+      - key: PAYMENT_PROVIDER
+        value: manual
+      # Twilio — only used with MESSAGE_CHANNEL=whatsapp. Leave blank while the
+      # club runs on email.
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_WHATSAPP_FROM
+        sync: false
+      - key: TWILIO_MESSAGING_SERVICE_SID
+        sync: false
+      # Meta requires a pre-approved template for any business-initiated
+      # message sent outside the 24-hour service window — which, for a
+      # send-only number, is every message. All six are needed in production:
+      # without a SID the service falls back to free-form text and Twilio
+      # rejects the send with error 63016.
+      - key: TWILIO_OTP_TEMPLATE_SID
+        sync: false
+      - key: TWILIO_SCHEDULE_TEMPLATE_SID
+        sync: false
+      - key: TWILIO_REMINDER_TEMPLATE_SID
+        sync: false
+      - key: TWILIO_ANNOUNCEMENT_TEMPLATE_SID
+        sync: false
+      - key: TWILIO_EVENT_TEMPLATE_SID
+        sync: false
+      - key: TWILIO_RECEIPT_TEMPLATE_SID
+        sync: false
+      # Two-way: direct carries whatever an admin types to a family who has
+      # not messaged in, or whose 24-hour reply window has shut — the only way
+      # the club can open a conversation. reply_alert tells the club someone
+      # wrote in.
+      - key: TWILIO_DIRECT_TEMPLATE_SID
+        sync: false
+      - key: TWILIO_REPLY_ALERT_TEMPLATE_SID
+        sync: false
+      # The phone that gets that alert. Email goes to ADMIN_EMAIL regardless,
+      # but a message nobody sees for 24 hours can no longer be answered.
+      - key: ADMIN_ALERT_PHONE
+        sync: false
+      # How much can go out. Payment reminders stay manual — the club sends
+      # them from the finance screen, and an hourly sweep nobody asked for is
+      # how a Twilio balance drains overnight. The daily ceiling refuses a
+      # fan-out whole rather than half-sending it.
+      - key: PAYMENT_REMINDERS_AUTO
+        value: "false"
+      - key: WHATSAPP_DAILY_LIMIT
+        value: "400"
+      - key: WHATSAPP_DEDUPE_MINUTES
+        value: "180"
+      # Parents reply to the send-only number whether or not anyone reads it.
+      # /api/webhooks/twilio/inbound logs those replies and answers once with
+      # CLUB_CONTACT_PHONE; /api/webhooks/twilio/status turns Twilio's delivery
+      # receipts into NotificationLog statuses, which is the only way a failed
+      # send ever becomes visible.
+      - key: CLUB_CONTACT_PHONE
+        sync: false
+      - key: WHATSAPP_AUTO_REPLY
+        value: "true"
+      # Only needed if signature validation fails behind the proxy.
+      - key: TWILIO_WEBHOOK_BASE_URL
+        sync: false
+      # Nothing to add for the keep-awake ping: the service reads its own
+      # address from RENDER_EXTERNAL_URL, which Render sets on every web
+      # service. PUBLIC_API_URL exists only as an override for other hosting.
+      # Cloudinary — player card photos and videos. The browser uploads
+      # straight there with a signature this service issues, so no file ever
+      # touches Render's ephemeral disk.
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false

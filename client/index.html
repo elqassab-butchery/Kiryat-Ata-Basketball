@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="he-u-nu-latn" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1d3178" />
+
+    <!-- Meta domain verification goes here (static head, never React) once the
+         club's own domain is verified: <meta name="facebook-domain-verification" … /> -->
+
+    <title>עירוני קריית אתא</title>
+    <meta
+      name="description"
+      content="מועדון הכדורסל עירוני קריית אתא — אימונים, משחקים, מנויים ותשלומים לכל קבוצות הכדורסל."
+    />
+
+    <!-- Icons, all rendered from the club's own crest so the wordmark is part
+         of the icon everywhere. The PNGs cover Safari, Android home screens and
+         anything that ignores the full-size source.
+
+         No SVG icon here on purpose: the only SVG in the project is an older
+         drawn approximation of the crest, and a browser that preferred it would
+         quietly show the wrong logo. -->
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <!-- Link previews (WhatsApp, Facebook, Telegram). These crawlers do not run
+         JavaScript and ignore SVG, so og:image must be an absolute URL to a
+         raster file. Update the two absolute URLs if the domain changes. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="מועדון הכדורסל עירוני קריית אתא" />
+    <meta property="og:title" content="עירוני קריית אתא" />
+    <meta
+      property="og:description"
+      content="מועדון כדורסל לילדים ולנוער — אימונים שבועיים לכל הגילאים."
+    />
+    <meta property="og:url" content="https://kiryat-ata-basketball.vercel.app/" />
+    <meta property="og:image" content="https://kiryat-ata-basketball.vercel.app/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content="he_IL" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="עירוני קריית אתא" />
+    <meta
+      name="twitter:description"
+      content="אימונים שבועיים לכל הגילאים."
+    />
+    <meta name="twitter:image" content="https://kiryat-ata-basketball.vercel.app/og-image.png" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <!-- The markup inside #root is what a visitor sees before React mounts, and
+         it is all that anything which does not run JavaScript will ever see.
+         React replaces it on mount, so this is not a second copy of the footer
+         for real users — it is the no-script fallback, carrying the same club
+         identity and registered name that the rendered footer shows.
+
+         It exists because Meta's business verification checks the site for the
+         registered legal name, and a crawler looking at a bare <div id="root">
+         finds nothing at all. -->
+    <div id="root">
+      <div style="padding: 24px; font-family: system-ui, sans-serif; text-align: center; line-height: 1.6">
+        <img src="/kiryat-ata-logo.png" alt="" width="96" height="95" style="display: block; margin: 0 auto 10px" />
+        <h1 style="font-size: 20px; margin: 0 0 4px; color: #1d3178">מועדון הכדורסל עירוני קריית אתא</h1>
+        <p style="margin: 0 0 12px">עמותת עירוני קריית אתא (ע"ר) — דמו</p>
+        <p style="margin: 0; color: #5a6577; font-size: 14px">
+          לצפייה באתר נדרש JavaScript
+        </p>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

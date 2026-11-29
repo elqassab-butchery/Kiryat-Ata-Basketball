@@ -1,0 +1,1072 @@
+// Ironi Kiryat Ata — multi-sport club data model
+// Provider is PostgreSQL (Neon free tier works with zero local install).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  // Pooled endpoint — what the running app uses.
+  url       = env("DATABASE_URL")
+  // Unpooled endpoint. Migrations need a direct connection; a pooler cannot
+  // hold the advisory locks Prisma takes while altering the schema.
+  directUrl = env("DIRECT_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum Role {
+  PARENT
+  COACH
+  ADMIN
+  /// A child's own login. Sees their team's practices and games, their own
+  /// attendance and their own player card — never money, never another
+  /// family's details. The guardian keeps a separate PARENT account.
+  PLAYER
+}
+
+/// Where a family that signed itself up sits in the club's review.
+enum Approval {
+  PENDING
+  APPROVED
+  DECLINED
+}
+
+enum Locale {
+  he
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+/// Group gender policy. MIXED = בנים ובנות ביחד (גן חובה, א, ב)
+enum GroupGender {
+  MALE
+  FEMALE
+  MIXED
+}
+
+/// School grades used to place a child into an age group.
+enum Grade {
+  GAN_HOVA // גן חובה
+  G1       // א
+  G2       // ב
+  G3       // ג
+  G4       // ד
+  G5       // ה
+  G6       // ו
+  G7       // ז
+  G8       // ח
+  G9       // ט
+  G10      // י
+}
+
+enum EnrollmentStatus {
+  PENDING
+  ACTIVE
+  PAUSED
+  CANCELLED
+}
+
+enum PaymentPlan {
+  FULL         // תשלום שנתי מלא
+  INSTALLMENTS // תשלום כל 3 חודשים
+}
+
+enum SubscriptionStatus {
+  DRAFT
+  AWAITING_PAYMENT
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum InstallmentStatus {
+  PENDING
+  PAID
+  PARTIALLY_PAID
+  OVERDUE
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  CHECK // شيكات / צ'קים
+  CREDIT_CARD // فيزا / ויזה
+  BANK_TRANSFER
+  MASLAKA // מסלקה — wired later
+  OTHER
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+/// Why a practice deviates from the weekly schedule.
+enum ScheduleChangeType {
+  CANCELLED // אימון מבוטל
+  MOVED     // אימון הועבר
+  EXTRA     // אימון נוסף
+  LOCATION  // שינוי מיקום
+}
+
+enum NotificationChannel {
+  WHATSAPP
+  EMAIL
+  SMS
+  IN_APP
+}
+
+/// Which way a logged message travelled. Inbound rows exist because the club's
+/// number is two-way: a parent's reply is as much part of the record as what
+/// the club sent them.
+enum MessageDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum NotificationStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  FAILED
+}
+
+/// Forms a parent must complete for each registered child.
+enum ConsentType {
+  HEALTH_DECLARATION // הצהרת בריאות
+  CLUB_TERMS         // תקנון המועדון
+  REGISTRATION_FORM  // טופס רישום אישי — health, media, insurance, refund
+}
+
+enum AudienceType {
+  ALL
+  GROUP
+  PARENT
+}
+
+enum EventType {
+  HOME_GAME
+  AWAY_GAME
+}
+
+/// A parent's per-child answer to an away game's group ride.
+enum RideChoice {
+  RIDE // ירכב/תרכב בהסעה
+  SELF // ההורים יגיעו בעצמם
+}
+
+/// What a piece of media on a player card is. A PHOTO uploaded as the player's
+/// portrait also becomes Child.photoUrl; every other upload is a VIDEO clip.
+enum MediaKind {
+  PHOTO
+  VIDEO
+}
+
+// ---------------------------------------------------------------------------
+// Sports (ענפים) — the club runs several, each with its own seasons, teams,
+// prices and admins. Everything that hangs off a Season belongs to one sport.
+// ---------------------------------------------------------------------------
+
+model Sport {
+  /// A readable key, e.g. "basketball" — also what the client sends in X-Sport.
+  id        String   @id
+  nameHe    String
+  nameAr    String
+  /// An emoji shown beside the name in pickers.
+  icon      String   @default("🏅")
+  /// Hex colour used to tint the sport's badge.
+  color     String   @default("#243B73")
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  seasons       Season[]
+  users         User[]
+  announcements Announcement[]
+  registrations RegistrationRequest[]
+  camps         Camp[]
+  halls         Hall[]
+}
+
+// ---------------------------------------------------------------------------
+// Identity & auth
+// ---------------------------------------------------------------------------
+
+model User {
+  id        String    @id @default(cuid())
+  /// E.164 normalised phone, e.g. +972506101532. This is the login identity.
+  phone     String    @unique
+  /// A second guardian's phone (e.g. the other parent) — logs into the same
+  /// family account, so either number reaches the same children.
+  secondaryPhone String? @unique
+  /// One address, or several separated by commas (e.g. two people who share
+  /// an admin account). Login codes and messages go to the ones chosen.
+  email     String?
+  fullName  String
+  role      Role      @default(PARENT)
+  /// The sport this account belongs to. For staff it is the only sport they
+  /// may manage; an ADMIN with no sport is the super admin, who may switch
+  /// between all of them. For a family it is the sport they signed up under.
+  sportId   String?
+  sport     Sport?    @relation(fields: [sportId], references: [id], onDelete: SetNull)
+  /// Whether the club has let this account in.
+  ///
+  /// Defaults to PENDING so an account can only ever be admitted on purpose:
+  /// anyone who passes an OTP used to become a parent of the club on the
+  /// spot, with nobody told. Every account that existed before this was
+  /// backfilled to APPROVED by the migration, and anything an admin creates
+  /// is approved in the same breath.
+  approval  Approval  @default(PENDING)
+  approvedAt DateTime?
+  locale    Locale    @default(he)
+  isActive  Boolean   @default(true)
+  /// Set when an admin removes the family. The row stays so its payment
+  /// history survives; every list hides it unless deleted rows are asked for,
+  /// and it can be restored.
+  deletedAt DateTime?
+  notes     String?
+  /// Direct marketing (דיוור ישיר) from the sports association, agreed to
+  /// separately per channel at sign-up and changeable from the profile.
+  /// Service messages (codes, schedule changes, receipts) are not marketing
+  /// and go regardless.
+  marketingWhatsapp Boolean  @default(false)
+  marketingEmail    Boolean  @default(false)
+  /// When the answers above were last given — the record of consent.
+  marketingConsentAt DateTime?
+  lastLogin DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  children              Child[]
+  refreshTokens         RefreshToken[]
+  notifications         NotificationLog[]
+  recordedPayments      Payment[]         @relation("RecordedBy")
+  consents              Consent[]
+  authoredAnnouncements Announcement[]    @relation("AuthoredBy")
+  uploadedMedia         PlayerMedia[]     @relation("UploadedBy")
+  assignedHomework      Homework[]        @relation("HomeworkAuthor")
+  /// Teams this account coaches. Only meaningful when role = COACH, but not
+  /// enforced at the schema level — nothing stops an admin from also coaching.
+  coachedGroups         Group[]           @relation("GroupCoaches")
+  coachPayRate          CoachPayRate?
+  coachPayments         CoachPayment[]
+  /// Set when this account is a player's own login rather than a guardian's.
+  /// One child, one login; removing the child removes the account with it.
+  playerChildId         String?           @unique
+  playerChild           Child?            @relation("PlayerAccount", fields: [playerChildId], references: [id], onDelete: Cascade)
+  registrationRequest   RegistrationRequest?  @relation("Requester")
+  reviewedRegistrations RegistrationRequest[] @relation("ReviewedBy")
+
+  @@index([role])
+  @@index([deletedAt])
+  @@index([approval])
+  @@index([sportId])
+
+  @@index([email])
+}
+
+/// A family that signed itself up, waiting for the club to say yes.
+///
+/// The parent account exists from the moment they register — they hold the
+/// phone, they passed the code, and they need somewhere to land — but it is
+/// PENDING, so it opens onto a waiting screen and nothing else. The children
+/// they listed are kept here rather than created as real Child rows, so a
+/// request that is declined never leaves anything behind in the roster.
+model RegistrationRequest {
+  id           String     @id @default(cuid())
+  userId       String     @unique
+  user         User       @relation("Requester", fields: [userId], references: [id], onDelete: Cascade)
+  status       Approval   @default(PENDING)
+  /// The sport the family chose when signing up.
+  sportId      String?
+  sport        Sport?     @relation(fields: [sportId], references: [id], onDelete: SetNull)
+  /// Anything the family wanted to tell the club.
+  note         String?
+  /// Why it was declined, which is what the family is told.
+  reviewNote   String?
+  reviewedById String?
+  reviewedBy   User?      @relation("ReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt   DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  children     RegistrationRequestChild[]
+
+  @@index([status])
+}
+
+/// One child on a registration request. Becomes a Child row on approval.
+model RegistrationRequestChild {
+  id               String   @id @default(cuid())
+  requestId        String
+  request          RegistrationRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  firstName        String
+  lastName         String
+  birthDate        DateTime?
+  gender           Gender
+  grade            Grade
+  /// The number the family would like their child to sign in with, if any.
+  /// Not a login yet: it becomes one only when the request is approved, and
+  /// the admin can clear it first. Stored unnormalised exactly as typed is
+  /// not good enough here, so it is normalised on the way in.
+  playerPhone      String?
+  /// The team the family asked for. Advisory only — the admin decides, and
+  /// the team may be full or wrong for the child's year.
+  preferredGroupId String?
+  preferredGroup   Group?   @relation(fields: [preferredGroupId], references: [id], onDelete: SetNull)
+
+  @@index([requestId])
+}
+
+/// Short-lived one-time passwords delivered over WhatsApp.
+model OtpCode {
+  id         String    @id @default(cuid())
+  phone      String
+  codeHash   String
+  expiresAt  DateTime
+  consumedAt DateTime?
+  attempts   Int       @default(0)
+  ip         String?
+  /// Where the code was emailed. For a family signing up this is the address
+  /// they typed, and the account is created with exactly this one, so the
+  /// code proves they can read it.
+  email      String?
+  createdAt  DateTime  @default(now())
+
+  @@index([phone, createdAt])
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  userAgent String?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ---------------------------------------------------------------------------
+// Season, groups & children
+// ---------------------------------------------------------------------------
+
+/// A club year, e.g. "2025/2026". Prices and groups hang off a season.
+model Season {
+  id               String   @id @default(cuid())
+  sportId          String
+  sport            Sport    @relation(fields: [sportId], references: [id], onDelete: Cascade)
+  nameAr           String
+  nameHe           String
+  startDate        DateTime
+  endDate          DateTime
+  isActive         Boolean  @default(false)
+  /// Registration open to parents?
+  registrationOpen Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  groups        Group[]
+  pricePlans    PricePlan[]
+  subscriptions Subscription[]
+  enrollments   Enrollment[]
+  consents      Consent[]
+
+  @@index([sportId, isActive])
+}
+
+/// An age group (קבוצת גיל) — fully editable by the admin.
+model Group {
+  id            String      @id @default(cuid())
+  seasonId      String
+  nameAr        String
+  nameHe        String
+  descriptionAr String?
+  descriptionHe String?
+  /// Grades that belong to this group. Drives the auto-suggestion for a child.
+  grades        Grade[]
+  gender        GroupGender @default(MIXED)
+  capacity      Int         @default(30)
+  coachName     String?
+  coachPhone    String?
+  /// The team's page on the association's site (ibasketball.co.il): its games
+  /// and league table. Only the team's own families, players and coaches see
+  /// it — the public catalogue leaves it out.
+  leagueUrl     String?
+  /// Hex colour used in the UI to distinguish groups.
+  color         String      @default("#F79420")
+  sortOrder     Int         @default(0)
+  isActive      Boolean     @default(true)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  season        Season           @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  pricePlanId   String?
+  pricePlan     PricePlan?       @relation(fields: [pricePlanId], references: [id], onDelete: SetNull)
+  practices     PracticeSlot[]
+  changes       ScheduleChange[]
+  enrollments   Enrollment[]
+  announcements Announcement[]
+  events        Event[]
+  /// Teams asked for on registration requests not yet decided.
+  requestedBy   RegistrationRequestChild[]
+  /// Coach accounts assigned to this team. A team can have several, and one
+  /// coach can be assigned to several teams.
+  coaches       User[]           @relation("GroupCoaches")
+  homework      Homework[]
+
+  @@index([seasonId, isActive])
+}
+
+model Child {
+  id           String    @id @default(cuid())
+  parentId     String
+  firstName    String
+  lastName     String
+  birthDate    DateTime?
+  gender       Gender
+  grade        Grade
+  nationalId   String?
+  /// Free-text medical info the coach should know (allergies, asthma...).
+  medicalNotes String?
+  photoUrl     String?
+  /// Cloudinary public_id behind photoUrl, so replacing the portrait can also
+  /// delete the old file instead of leaving it to burn through the free quota.
+  photoPublicId String?
+  isActive     Boolean   @default(true)
+  /// Soft delete — see User.deletedAt. Deleting a parent stamps their children
+  /// with the same instant, which is how a restore knows what to bring back.
+  deletedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  parent        User           @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  enrollments   Enrollment[]
+  subscriptions Subscription[]
+  attendance    Attendance[]
+  consents      Consent[]
+  rideSignups   RideSignup[]
+  media         PlayerMedia[]
+  homeworkDone  HomeworkCompletion[]
+  campRegistrations CampRegistration[]
+  /// The child's own login, when the club has given them one.
+  playerAccount User?          @relation("PlayerAccount")
+
+  @@index([parentId])
+  @@index([grade])
+  @@index([deletedAt])
+}
+
+/// A child placed in a group for a season. A parent may have several children,
+/// and one child may belong to more than one group.
+model Enrollment {
+  id        String           @id @default(cuid())
+  childId   String
+  groupId   String
+  seasonId  String
+  status    EnrollmentStatus @default(PENDING)
+  joinedAt  DateTime         @default(now())
+  leftAt    DateTime?
+  notes     String?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  child        Child         @relation(fields: [childId], references: [id], onDelete: Cascade)
+  group        Group         @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  season       Season        @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  subscription Subscription?
+
+  @@unique([childId, groupId, seasonId])
+  @@index([groupId, status])
+}
+
+// ---------------------------------------------------------------------------
+// Practice schedule
+// ---------------------------------------------------------------------------
+
+/// A recurring weekly practice, e.g. "Sunday 17:00-18:30 at the school gym".
+model PracticeSlot {
+  id         String   @id @default(cuid())
+  groupId    String
+  /// 0 = Sunday ... 6 = Saturday (matches JS Date#getDay).
+  dayOfWeek  Int
+  /// "17:00" — stored as HH:mm local time.
+  startTime  String
+  endTime    String
+  locationAr String
+  locationHe String
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  group      Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  changes    ScheduleChange[]
+  attendance Attendance[]
+
+  @@index([groupId, dayOfWeek])
+}
+
+/// A one-off deviation from the weekly schedule. Creating one triggers a
+/// WhatsApp message to every parent in the group.
+model ScheduleChange {
+  id             String             @id @default(cuid())
+  groupId        String
+  practiceSlotId String?
+  type           ScheduleChangeType
+  /// The date of the practice being changed.
+  originalDate   DateTime
+  /// For MOVED / EXTRA — where it now happens.
+  newDate        DateTime?
+  newStartTime   String?
+  newEndTime     String?
+  newLocationAr  String?
+  newLocationHe  String?
+  reasonAr       String?
+  reasonHe       String?
+  notifiedAt     DateTime?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  group        Group         @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  practiceSlot PracticeSlot? @relation(fields: [practiceSlotId], references: [id], onDelete: SetNull)
+
+  @@index([groupId, originalDate])
+}
+
+/// Optional attendance tracking per practice date.
+model Attendance {
+  id             String   @id @default(cuid())
+  childId        String
+  practiceSlotId String
+  date           DateTime
+  present        Boolean  @default(true)
+  note           String?
+  createdAt      DateTime @default(now())
+
+  child        Child        @relation(fields: [childId], references: [id], onDelete: Cascade)
+  practiceSlot PracticeSlot @relation(fields: [practiceSlotId], references: [id], onDelete: Cascade)
+
+  @@unique([childId, practiceSlotId, date])
+  @@index([date])
+}
+
+/// A game on one group's calendar — home or away. Away games can offer a club
+/// ride, which a parent opts into (or out of) per child.
+model Event {
+  id         String    @id @default(cuid())
+  groupId    String
+  type       EventType
+  opponentAr String?
+  opponentHe String?
+  /// Calendar date of the game. Kickoff time is stored separately as "HH:mm" —
+  /// same convention as PracticeSlot — so it never shifts with server/client
+  /// timezone the way a single combined timestamp would.
+  date       DateTime
+  time       String
+  locationAr String?
+  locationHe String?
+  notesAr    String?
+  notesHe    String?
+  /// Away games only — the club ride leaves the same day as `date`, at this time.
+  rideTime         String?
+  rideLocationAr   String?
+  rideLocationHe   String?
+  sendWhatsapp     Boolean   @default(false)
+  notifiedAt       DateTime?
+  /// The final score, once played: the club's team, then the opponent.
+  ourScore         Int?
+  theirScore       Int?
+  /// The game's id on the association's site, when it was copied from the
+  /// team's league page rather than typed in. The sync finds its own games by
+  /// it, and leaves everything without one alone.
+  externalId       String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  group Group        @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  rides RideSignup[]
+
+  @@index([groupId, date])
+  /// Per team: two of the club's teams can share one league team, and each
+  /// gets its own copy of the game.
+  @@unique([groupId, externalId])
+}
+
+/// One parent's per-child answer to an away game's ride: take it, or come
+/// under their own steam. Unique per child so re-answering just updates it.
+model RideSignup {
+  id        String     @id @default(cuid())
+  eventId   String
+  childId   String
+  choice    RideChoice
+  notes     String?
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  child Child @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, childId])
+  @@index([eventId])
+}
+
+// ---------------------------------------------------------------------------
+// Player card (כרטיס שחקן)
+// ---------------------------------------------------------------------------
+
+/// A photo or video clip attached to a player's card. The file itself lives on
+/// Cloudinary — only the URL and the ids needed to delete it again are stored
+/// here, because neither the free Postgres tier nor Render's ephemeral disk can
+/// hold video.
+model PlayerMedia {
+  id           String    @id @default(cuid())
+  childId      String
+  kind         MediaKind @default(VIDEO)
+  /// Cloudinary secure_url — what the browser plays or renders.
+  url          String
+  /// Cloudinary public_id, required to delete the file when the row goes.
+  publicId     String?
+  /// Poster frame for a video; Cloudinary derives it from the same public_id.
+  thumbnailUrl String?
+  /// A coach types one caption in whichever language they are working in, so
+  /// unlike admin-authored content this is a single free-text field rather
+  /// than an Ar/He pair.
+  title        String?
+  durationSec  Int?
+  bytes        Int?
+  width        Int?
+  height       Int?
+  uploadedById String?
+  createdAt    DateTime  @default(now())
+
+  child      Child @relation(fields: [childId], references: [id], onDelete: Cascade)
+  uploadedBy User? @relation("UploadedBy", fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([childId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Money
+// ---------------------------------------------------------------------------
+
+/// Admin-editable pricing. `installmentCount` of 4 = pay every 3 months.
+model PricePlan {
+  id                        String   @id @default(cuid())
+  seasonId                  String
+  nameAr                    String
+  nameHe                    String
+  /// Full annual price in ILS.
+  annualAmount              Decimal  @db.Decimal(10, 2)
+  currency                  String   @default("ILS")
+  allowInstallments         Boolean  @default(true)
+  /// How many payments when paying in instalments (4 = quarterly).
+  installmentCount          Int      @default(4)
+  /// Months between instalments (3 = every 3 months).
+  installmentIntervalMonths Int      @default(3)
+  /// Optional surcharge for paying in instalments, in ILS.
+  installmentSurcharge      Decimal  @default(0) @db.Decimal(10, 2)
+  /// Percent off for the 2nd child and beyond. Used only when
+  /// siblingDiscountAmount is zero.
+  siblingDiscountPercent    Int      @default(0)
+  /// Flat amount off for the 2nd child and beyond, in ILS. Takes precedence
+  /// over the percentage — this is what the club actually advertises.
+  siblingDiscountAmount     Decimal  @default(0) @db.Decimal(10, 2)
+  /// Non-refundable registration fee added to the first payment.
+  registrationFee           Decimal  @default(0) @db.Decimal(10, 2)
+  isActive                  Boolean  @default(true)
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
+
+  season        Season         @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  groups        Group[]
+  subscriptions Subscription[]
+
+  @@index([seasonId, isActive])
+}
+
+/// A child paid membership in a group for a season.
+model Subscription {
+  id              String             @id @default(cuid())
+  childId         String
+  enrollmentId    String             @unique
+  seasonId        String
+  pricePlanId     String
+  plan            PaymentPlan        @default(FULL)
+  status          SubscriptionStatus @default(AWAITING_PAYMENT)
+  /// Snapshot of the price at signup time so later price edits do not rewrite history.
+  baseAmount      Decimal            @db.Decimal(10, 2)
+  discountAmount  Decimal            @default(0) @db.Decimal(10, 2)
+  surchargeAmount Decimal            @default(0) @db.Decimal(10, 2)
+  totalAmount     Decimal            @db.Decimal(10, 2)
+  currency        String             @default("ILS")
+  notes           String?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  child        Child         @relation(fields: [childId], references: [id], onDelete: Cascade)
+  enrollment   Enrollment    @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  season       Season        @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  pricePlan    PricePlan     @relation(fields: [pricePlanId], references: [id])
+  installments Installment[]
+  payments     Payment[]
+
+  @@index([childId])
+  @@index([status])
+}
+
+/// One scheduled payment. A FULL plan produces a single instalment.
+model Installment {
+  id             String            @id @default(cuid())
+  subscriptionId String
+  /// 1-based order.
+  sequence       Int
+  dueDate        DateTime
+  amount         Decimal           @db.Decimal(10, 2)
+  paidAmount     Decimal           @default(0) @db.Decimal(10, 2)
+  status         InstallmentStatus @default(PENDING)
+  paidAt         DateTime?
+  /// Set once מסלקה is wired up.
+  externalRef    String?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  payments     Payment[]
+
+  @@unique([subscriptionId, sequence])
+  @@index([dueDate, status])
+}
+
+model Payment {
+  id              String        @id @default(cuid())
+  subscriptionId  String
+  installmentId   String?
+  amount          Decimal       @db.Decimal(10, 2)
+  currency        String        @default("ILS")
+  method          PaymentMethod @default(CASH)
+  status          PaymentStatus @default(COMPLETED)
+  paidAt          DateTime      @default(now())
+  /// Provider transaction id (מסלקה / card gateway).
+  providerRef     String?
+  /// Raw provider response, kept for reconciliation.
+  providerPayload Json?
+  /// What the admin typed — the paper receipt book reference, and only as
+  /// reliable as a person copying numbers by hand. "15/6" already appears on
+  /// two different payments.
+  receiptNumber   String?
+  /// The electronic receipt's own serial. Assigned from a Postgres sequence at
+  /// creation, so it is unique and strictly ascending no matter how many
+  /// payments are recorded at once — which the typed field can never promise.
+  receiptSerial   Int?     @unique
+  receiptUrl      String?
+  /// When the family was last sent this receipt on WhatsApp; null if never.
+  receiptSentAt   DateTime?
+  recordedById    String?
+  notes           String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  installment  Installment? @relation(fields: [installmentId], references: [id], onDelete: SetNull)
+  recordedBy   User?        @relation("RecordedBy", fields: [recordedById], references: [id], onDelete: SetNull)
+
+  @@index([subscriptionId])
+  @@index([paidAt])
+}
+
+// ---------------------------------------------------------------------------
+// Homework (שיעורי בית / الواجبات)
+// ---------------------------------------------------------------------------
+
+/// Something a coach asks a team to practise at home — a drill, a video to
+/// watch, a few hundred free throws. Belongs to one team, and through it to
+/// one season and one sport.
+model Homework {
+  id          String    @id @default(cuid())
+  groupId     String
+  title       String
+  /// The instructions, as the coach wrote them.
+  description String?
+  /// Optional — some homework is "keep doing this all month".
+  dueDate     DateTime?
+  /// A drill video or anything else worth opening alongside it.
+  linkUrl     String?
+  /// Whoever assigned it (admin or coach); kept when they leave.
+  createdById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  group       Group                @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  createdBy   User?                @relation("HomeworkAuthor", fields: [createdById], references: [id], onDelete: SetNull)
+  completions HomeworkCompletion[]
+
+  @@index([groupId, dueDate])
+}
+
+/// One child's tick on one homework, set by the child's parent or by the
+/// player themselves. Its absence means "not done yet".
+model HomeworkCompletion {
+  id         String   @id @default(cuid())
+  homeworkId String
+  childId    String
+  doneAt     DateTime @default(now())
+
+  homework Homework @relation(fields: [homeworkId], references: [id], onDelete: Cascade)
+  child    Child    @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@unique([homeworkId, childId])
+  @@index([childId])
+}
+
+// ---------------------------------------------------------------------------
+// Communication
+// ---------------------------------------------------------------------------
+
+model Announcement {
+  id           String       @id @default(cuid())
+  titleAr      String
+  titleHe      String
+  bodyAr       String
+  bodyHe       String
+  audience     AudienceType @default(ALL)
+  sportId      String?
+  sport        Sport?       @relation(fields: [sportId], references: [id], onDelete: Cascade)
+  groupId      String?
+  /// Pinned announcements show at the top of the parent dashboard.
+  isPinned     Boolean      @default(false)
+  publishedAt  DateTime?
+  sendWhatsapp Boolean      @default(false)
+  notifiedAt   DateTime?
+  authorId     String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  group  Group? @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  author User?  @relation("AuthoredBy", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([publishedAt])
+}
+
+/// Every outbound message, so the admin can prove what was sent and debug Twilio.
+model NotificationLog {
+  id          String              @id @default(cuid())
+  /// The sport whose admin sent it; null for messages that belong to no one
+  /// sport (login codes, a parent writing in).
+  sportId     String?
+  userId      String?
+  /// The family's number. Named for the outbound case, but on an inbound row it
+  /// holds the sender — either way it is the number the row is *about*, which is
+  /// what lets one query build a two-way conversation thread.
+  toPhone     String
+  channel     NotificationChannel @default(WHATSAPP)
+  direction   MessageDirection    @default(OUTBOUND)
+  /// Logical template name, e.g. "otp", "schedule_change", "payment_due".
+  template    String
+  body        String
+  status      NotificationStatus  @default(QUEUED)
+  providerRef String?
+  error       String?
+  sentAt      DateTime?
+  /// When an admin opened the conversation this message belongs to. Only ever
+  /// set on inbound rows; null on one is what "unread" means.
+  readAt      DateTime?
+  /// A photo, voice note or file the parent attached, hosted by Twilio.
+  mediaUrl    String?
+  mediaType   String?
+  /// Everything needed to send a QUEUED row later, which is what makes this
+  /// table the outbox as well as the log. A club-wide announcement writes
+  /// hundreds of rows in one go and a background job drains them, so the
+  /// request that started it does not have to wait for Twilio hundreds of
+  /// times over.
+  contentSid       String?
+  contentVariables Json?
+  createdAt   DateTime            @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([template, status])
+  /// The conversation list and thread view both slice by number and date.
+  @@index([toPhone, createdAt])
+  /// The outbox drain: oldest queued message on a channel, first.
+  @@index([status, channel, createdAt])
+  /// Twilio's delivery receipts and inbound callbacks find a row by the
+  /// provider's message SID, on every message the club sends.
+  @@index([providerRef])
+}
+
+/// A signed form. One row per child per form per season, so a new season
+/// requires fresh declarations — which is what the club needs legally.
+model Consent {
+  id         String      @id @default(cuid())
+  userId     String
+  childId    String
+  seasonId   String
+  type       ConsentType
+  signedName String
+  /// Answers to the declaration questions, kept verbatim as submitted.
+  answers    Json?
+  ip         String?
+  acceptedAt DateTime    @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  child  Child  @relation(fields: [childId], references: [id], onDelete: Cascade)
+  season Season @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+
+  @@unique([childId, type, seasonId])
+  @@index([userId])
+  @@index([seasonId, type])
+}
+
+/// Key/value store for everything else the admin edits: club name, contact
+/// details, hero text, about page, terms. Values are JSON so a setting can hold
+/// { ar, he } pairs without a migration.
+model SiteSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Coach salaries (שכר מאמנים)
+// ---------------------------------------------------------------------------
+
+enum CoachPayType {
+  MONTHLY // a fixed amount every month
+  HOURLY // a rate per hour; the month's hours come from the practice schedule
+}
+
+enum CoachPayStatus {
+  DUE
+  PAID
+}
+
+/// How a coach is paid. One row per coach, set once and edited rarely.
+model CoachPayRate {
+  userId    String       @id
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payType   CoachPayType @default(HOURLY)
+  rate      Decimal      @db.Decimal(10, 2)
+  notes     String?
+  updatedAt DateTime     @updatedAt
+}
+
+/// One coach's pay for one month (yyyy-MM). Written when the month is paid,
+/// or when the admin overrides the calculated amount.
+model CoachPayment {
+  id        String         @id @default(cuid())
+  userId    String
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  month     String
+  hours     Decimal?       @db.Decimal(6, 2)
+  amount    Decimal        @db.Decimal(10, 2)
+  status    CoachPayStatus @default(DUE)
+  paidAt    DateTime?
+  method    PaymentMethod?
+  notes     String?
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@unique([userId, month])
+  @@index([month])
+}
+
+// ---------------------------------------------------------------------------
+// Camps (מחנה פסח, מחנה קיץ)
+// ---------------------------------------------------------------------------
+
+enum CampKind {
+  PASSOVER
+  SUMMER
+  OTHER
+}
+
+enum CampRegistrationStatus {
+  PENDING // the family asked; the club has not confirmed yet
+  CONFIRMED
+  CANCELLED
+  DECLINED  // the family answered the invitation: not this time
+}
+
+/// A holiday camp. With no sport it belongs to the whole club and every
+/// sport's families see it.
+model Camp {
+  id               String   @id @default(cuid())
+  sportId          String?
+  sport            Sport?   @relation(fields: [sportId], references: [id], onDelete: SetNull)
+  kind             CampKind @default(OTHER)
+  nameHe           String
+  descriptionHe    String?
+  startDate        DateTime
+  endDate          DateTime
+  dailyStart       String   @default("08:00")
+  dailyEnd         String   @default("13:00")
+  locationHe       String
+  price            Decimal  @db.Decimal(10, 2)
+  siblingDiscount  Decimal  @default(0) @db.Decimal(10, 2)
+  capacity         Int      @default(60)
+  grades           Grade[]
+  registrationOpen Boolean  @default(true)
+  isActive         Boolean  @default(true)
+  /// When the invitation last went to the families it is for.
+  invitedAt        DateTime?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  registrations CampRegistration[]
+
+  @@index([startDate])
+}
+
+model CampRegistration {
+  id         String                 @id @default(cuid())
+  campId     String
+  camp       Camp                   @relation(fields: [campId], references: [id], onDelete: Cascade)
+  childId    String
+  child      Child                  @relation(fields: [childId], references: [id], onDelete: Cascade)
+  status     CampRegistrationStatus @default(PENDING)
+  /// The price this child pays, sibling discount already taken off.
+  price      Decimal                @db.Decimal(10, 2)
+  paidAmount Decimal                @default(0) @db.Decimal(10, 2)
+  paidAt     DateTime?
+  method     PaymentMethod?
+  notes      String?
+  createdAt  DateTime               @default(now())
+  updatedAt  DateTime               @updatedAt
+
+  @@unique([campId, childId])
+  @@index([childId])
+}
+
+// ---------------------------------------------------------------------------
+// Halls (אולמות)
+// ---------------------------------------------------------------------------
+
+/// A place a sport trains or plays home games. Practices still store the
+/// hall's name as text (PracticeSlot.locationHe); this is the list they are
+/// picked from, kept by each sport's admin.
+model Hall {
+  id        String   @id @default(cuid())
+  sportId   String
+  sport     Sport    @relation(fields: [sportId], references: [id], onDelete: Cascade)
+  nameHe    String
+  addressHe String?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([sportId, nameHe])
+}
