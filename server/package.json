@@ -18,6 +18,7 @@
     "seed:test": "node scripts/guard-local-db.mjs && tsx scripts/seed-test-family.ts",
     "sim:inbound": "tsx scripts/simulate-inbound.ts",
     "db:deploy": "prisma migrate deploy",
+    "db:seed-if-empty": "node scripts/seed-if-empty.mjs",
     "fix:subscriptions": "tsx scripts/backfill-subscriptions.ts",
     "fix:due-dates": "tsx scripts/align-due-dates.ts",
     "fix:orphan-payments": "tsx scripts/move-payments-to-live-child.ts",
