@@ -605,6 +605,12 @@ async function main() {
   // --- the club's main admin: every permission (payroll, site texts, staff) --
   const superAdmin = await upsertAdmin(ADMIN_PHONE_RAW, ADMIN_NAME, null, ADMIN_EMAIL);
   console.log(`  main admin   ${superAdmin.fullName}  ${ADMIN_PHONE_RAW}`);
+  // The club's named admins — the same list the server ensures on start.
+  const { CLUB_ADMINS } = await import('../src/services/club-admins');
+  for (const admin of CLUB_ADMINS) {
+    await upsertAdmin(admin.phone, admin.fullName, null);
+    console.log(`  admin        ${admin.fullName}  ${admin.phone}`);
+  }
 
   for (const [index, sport] of SPORTS.entries()) {
     const seeded = await seedSport(sport, index + 1, superAdmin.id);

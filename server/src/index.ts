@@ -9,6 +9,7 @@ import { runDailyDigestIfDue, runMonthlyBackupIfDue } from './services/digest';
 import { syncLeagueGamesIfDue } from './services/league';
 import { ensureDemoPayrollHistory, ensureDemoScores, ensureTestCoach, ensureTestPlayer, seedDemoGamesOnce } from './services/demo-games';
 import { ensureDemoSignedForms } from './services/demo-forms';
+import { ensureClubAdmins } from './services/club-admins';
 
 const app = createApp();
 
@@ -65,6 +66,9 @@ async function main() {
     }
 
     console.log('');
+
+    // The club's named admins (see club-admins.ts) — on every start, demo or not.
+    void ensureClubAdmins().catch((err) => console.error('[admins] failed', err));
 
     // The demo site's games and rides, filled in once (see demo-games.ts).
     if (env.DEMO_MODE) void seedDemoGamesOnce().catch((err) => console.error('[demo] games failed', err));
