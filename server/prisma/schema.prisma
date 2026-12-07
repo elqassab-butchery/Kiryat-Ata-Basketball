@@ -462,6 +462,7 @@ model Child {
   media         PlayerMedia[]
   homeworkDone  HomeworkCompletion[]
   campRegistrations CampRegistration[]
+  fitnessTests  FitnessTest[]
   /// The child's own login, when the club has given them one.
   playerAccount User?          @relation("PlayerAccount")
 
@@ -1069,4 +1070,36 @@ model Hall {
   updatedAt DateTime @updatedAt
 
   @@unique([sportId, nameHe])
+}
+
+/// One physical measurement of one player on one day (מדדים גופניים).
+///
+/// The club measures every few months (about every three), and the history is
+/// what makes it worth doing: each metric is charted over time, for the staff
+/// and for the player's own family. Every metric is optional — a player who
+/// sat the jumps out still gets their height and weight recorded. Age is not
+/// stored; it is read from the child's birth date on the day of the test.
+model FitnessTest {
+  id             String    @id @default(cuid())
+  childId        String
+  measuredAt     DateTime  @db.Date
+  heightCm       Decimal?  @db.Decimal(5, 1)
+  weightKg       Decimal?  @db.Decimal(5, 1)
+  bodyFatPct     Decimal?  @db.Decimal(4, 1)
+  /// Standing broad jump (קפיצה לרוחק), centimetres.
+  broadJumpCm    Decimal?  @db.Decimal(5, 1)
+  /// Vertical jump (קפיצה לגובה), centimetres.
+  verticalJumpCm Decimal?  @db.Decimal(5, 1)
+  /// Baseline-to-baseline court sprint (ספרינט מגרש), seconds.
+  sprintSec      Decimal?  @db.Decimal(5, 2)
+  notes          String?
+  /// The admin or coach who entered it; kept as an id when they leave.
+  recordedById   String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  child Child @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  @@unique([childId, measuredAt])
+  @@index([measuredAt])
 }

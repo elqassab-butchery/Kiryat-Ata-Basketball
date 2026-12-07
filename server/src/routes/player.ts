@@ -8,6 +8,7 @@ import { ageFrom } from '../lib/age';
 import { getUpcomingPractices } from '../services/schedule';
 import { playerChildId } from '../services/player-account';
 import { doneInput, homeworkForChildren, setHomeworkDone } from '../services/homework';
+import { fitnessForChildren } from '../services/fitness';
 
 /**
  * A player's own view of the club.
@@ -191,6 +192,18 @@ playerRouter.get(
   asyncHandler(async (req, res) => {
     const childId = await playerChildId(req.user!.id);
     res.json(serialize(await homeworkForChildren({ id: childId })));
+  })
+);
+
+// ---------------------------------------------------------------------------
+// GET /api/player/fitness — the player's own measurements, and only theirs
+// ---------------------------------------------------------------------------
+playerRouter.get(
+  '/fitness',
+  asyncHandler(async (req, res) => {
+    const childId = await playerChildId(req.user!.id);
+    const [entry] = await fitnessForChildren({ id: childId });
+    res.json(serialize(entry ?? null));
   })
 );
 

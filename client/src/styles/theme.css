@@ -4954,3 +4954,239 @@ summary,
 label[for] {
   cursor: pointer;
 }
+
+/* ===========================================================================
+   Physical measurements (מדדים גופניים)
+   A card per metric: the latest value large, the change since last time as a
+   pill (green better, red worse, grey for growth metrics), and its chart.
+   =========================================================================== */
+
+.fitness-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.fitness-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fitness-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.fitness-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--brand-tint);
+  border: 2px solid var(--surface);
+  box-shadow: var(--shadow-sm);
+  display: grid;
+  place-items: center;
+  font-size: 1.5rem;
+}
+
+.fitness-name {
+  font-weight: 800;
+  font-size: 1.15rem;
+}
+
+.fitness-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fitness-fact {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 0.86rem;
+}
+
+.fitness-fact.is-due {
+  background: var(--warning-soft);
+  border-color: transparent;
+  color: var(--warning-ink);
+  font-weight: 700;
+}
+
+.fitness-highlight {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  background: linear-gradient(90deg, var(--brand-tint), var(--surface));
+  border: 1px solid var(--brand-soft);
+  font-weight: 600;
+}
+
+.fitness-highlight.is-all {
+  background: linear-gradient(90deg, var(--s-50), var(--surface));
+  border-color: var(--s-200);
+  color: var(--s-700);
+}
+
+.fitness-highlight-icon {
+  font-size: 1.4rem;
+}
+
+.fitness-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.fitness-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+}
+
+.fitness-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.fitness-card-label {
+  font-size: 0.88rem;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.fitness-card-value {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.fitness-card-value .num {
+  font-size: 1.9rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.fitness-unit {
+  font-size: 0.85rem;
+  color: var(--ink-3);
+}
+
+.fitness-delta {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--n-100);
+  color: var(--ink-2);
+}
+
+.fitness-delta.is-better {
+  background: var(--success-soft);
+  color: var(--s-700);
+}
+
+.fitness-delta.is-worse {
+  background: var(--danger-soft);
+  color: var(--danger-ink);
+}
+
+.fitness-chart {
+  width: 100%;
+  height: auto;
+  direction: ltr;
+  display: block;
+}
+
+.fitness-chart-value {
+  font-size: 11px;
+  font-weight: 600;
+  font-family: var(--font-he);
+}
+
+.fitness-chart-value.is-last {
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.fitness-chart-date {
+  font-size: 10px;
+  font-family: var(--font-he);
+}
+
+.fitness-card-foot {
+  margin-top: -2px;
+}
+
+.fitness-th-unit {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+.fitness-mini-delta {
+  display: inline-block;
+  margin-inline-start: 6px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ink-3);
+}
+
+.fitness-mini-delta.is-better {
+  color: var(--s-600);
+}
+
+.fitness-mini-delta.is-worse {
+  color: var(--danger);
+}
+
+table.table tr.is-clickable {
+  cursor: pointer;
+}
+
+.link-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--brand-ink);
+  cursor: pointer;
+  text-align: start;
+}
+
+.link-btn:hover {
+  text-decoration: underline;
+}
+
+.fitness-cell {
+  width: 78px;
+  min-width: 64px;
+  padding: 6px 8px;
+  text-align: center;
+}
+
+.fitness-sheet td,
+.fitness-team-table td,
+.fitness-table td {
+  white-space: nowrap;
+}
+
+.fitness-row-actions {
+  width: 1%;
+}

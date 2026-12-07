@@ -10,6 +10,7 @@ import { syncLeagueGamesIfDue } from './services/league';
 import { ensureDemoPayrollHistory, ensureDemoScores, ensureTestCoach, ensureTestPlayer, seedDemoGamesOnce } from './services/demo-games';
 import { ensureDemoSignedForms } from './services/demo-forms';
 import { ensureClubAdmins } from './services/club-admins';
+import { ensureDemoFitness } from './services/demo-fitness';
 
 const app = createApp();
 
@@ -81,6 +82,11 @@ async function main() {
         .then(() => ensureDemoSignedForms())
         // Results for the demo games already played.
         .then(() => ensureDemoScores())
+        // Four rounds of physical measurements per player (see demo-fitness.ts).
+        .then(() => ensureDemoFitness())
+        .then((fit) => {
+          if (fit.tests) console.log(`[demo] fitness: ${fit.tests} tests for ${fit.players} players`);
+        })
         .catch((err) => console.error('[demo] test coach/player failed', err));
     }
   });

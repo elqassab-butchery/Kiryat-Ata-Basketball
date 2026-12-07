@@ -19,6 +19,7 @@ import { adminConversationsRouter } from './conversations';
 import { adminFormsRouter } from './forms';
 import { adminRegistrationsRouter } from './registrations';
 import { adminHomeworkRouter } from './homework';
+import { staffFitnessRouter } from '../../services/fitness';
 import { adminClubRouter } from './club';
 import { adminCampsRouter } from './camps';
 import { adminPayrollRouter } from './payroll';
@@ -295,6 +296,8 @@ adminRouter.use(adminConversationsRouter);
 adminRouter.use(adminFormsRouter);
 adminRouter.use(adminRegistrationsRouter);
 adminRouter.use(adminHomeworkRouter);
+// Physical measurements for any team in the admin's sport.
+adminRouter.use(staffFitnessRouter({ groupsWhere: () => ({}) }));
 adminRouter.use(adminClubRouter);
 adminRouter.use(adminCampsRouter);
 adminRouter.use(adminPayrollRouter);

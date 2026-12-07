@@ -12,6 +12,7 @@ import { toast } from '../context/ToastContext';
 import { LeagueLink } from '../components/LeagueLink';
 import { HomeworkList } from '../components/HomeworkList';
 import { GameScore } from '../components/GameScore';
+import { PlayerFitness } from './Fitness';
 
 /**
  * A player's own area.
@@ -84,7 +85,7 @@ export function PlayerPage() {
   const { t } = useTranslation();
   const { pick, date } = useLocalized();
   const [openTeam, setOpenTeam] = useState<string | null>(null);
-  const [tab, setTab] = useState<'home' | 'games' | 'homework' | 'schedule'>('home');
+  const [tab, setTab] = useState<'home' | 'games' | 'homework' | 'fitness' | 'schedule'>('home');
   const [gamesView, setGamesView] = useState<'upcoming' | 'past'>('upcoming');
   /// The tick waiting for "are you sure", and the cheer after it.
   const [confirm, setConfirm] = useState<{ homework: FamilyHomework; childId: string; done: boolean } | null>(null);
@@ -148,6 +149,7 @@ export function PlayerPage() {
             ['home', `🏅 ${t('player.tabs.home')}`],
             ['games', `🏆 ${t('player.tabs.games')}`],
             ['homework', `📝 ${t('player.tabs.homework')}`],
+            ['fitness', `📈 ${t('fitness.myTab')}`],
             ['schedule', `🗓️ ${t('player.tabs.schedule')}`],
           ] as const
         ).map(([key, label]) => (
@@ -160,6 +162,7 @@ export function PlayerPage() {
       </div>
       {/* Their card, the same one the club prints — a child asking to see
           their card means this, not a summary of it. */}
+      {tab === 'fitness' ? <PlayerFitness /> : null}
       {tab === 'home' ? <PlayerIdCard player={{ ...data.child, teams: data.teams }} /> : null}
 
       {data.teams.length === 0 ? (

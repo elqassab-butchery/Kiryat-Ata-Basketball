@@ -28,6 +28,7 @@ import { ReceiptPage } from './pages/Receipt';
 import { AdminFamilyReceipts } from './pages/admin/FamilyReceipts';
 import { CoachPage } from './pages/coach/Coach';
 import { HomeworkPage } from './pages/Homework';
+import { FitnessPage } from './pages/Fitness';
 import type { Role } from './api/types';
 
 /// Where a signed-in user lands by default, and where a role guard sends them
@@ -220,6 +221,7 @@ export function App() {
             <Route path="receipt/:paymentId" element={<ReceiptPage />} />
             <Route path="forms" element={<FormsPage />} />
             <Route path="homework" element={<HomeworkPage />} />
+            <Route path="fitness" element={<FitnessPage />} />
             <Route path="camps" element={<CampsPage />} />
           </Route>
           <Route

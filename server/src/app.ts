@@ -21,6 +21,7 @@ import { playerRouter } from './routes/player';
 import { webhooksRouter } from './routes/webhooks';
 import { campsRouter } from './routes/camps';
 import { homeworkRouter } from './routes/homework';
+import { fitnessRouter } from './routes/fitness';
 import { denyPlayers, requireApproved, requireAuth } from './middleware/auth';
 import { sportContextMiddleware } from './services/sports';
 
@@ -135,6 +136,7 @@ export function createApp() {
   app.use('/api/payments', members, paymentsRouter);
   app.use('/api/forms', members, formsRouter);
   app.use('/api/homework', members, homeworkRouter);
+  app.use('/api/fitness', members, fitnessRouter);
   app.use('/api/camps', members, campsRouter);
   app.use('/api/admin', members, adminRouter);
   app.use('/api/player', playerRouter);

@@ -23,6 +23,7 @@ import { AdminConversations } from './Conversations';
 import { AdminForms } from './Forms';
 import { AdminRegistrations } from './Registrations';
 import { AdminHomework } from './Homework';
+import { AdminFitness } from './Fitness';
 
 /**
  * Eleven flat tabs was too many to scan. They are grouped into areas that match
@@ -63,6 +64,7 @@ const SECTIONS: { key: Section; labelKey: string; subs: SubTab[] }[] = [
       { key: 'changes', labelKey: 'admin.tabs.changes', render: () => <AdminChanges /> },
       { key: 'events', labelKey: 'admin.tabs.events', render: () => <AdminEvents /> },
       { key: 'homework', labelKey: 'homework.tab', render: () => <AdminHomework /> },
+      { key: 'fitness', labelKey: 'fitness.tab', render: () => <AdminFitness /> },
       { key: 'camps', labelKey: 'camps.adminTab', render: () => <AdminCamps /> },
       { key: 'halls', labelKey: 'halls.tab', render: () => <AdminHalls /> },
     ],

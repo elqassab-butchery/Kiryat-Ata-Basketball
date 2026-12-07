@@ -1074,3 +1074,42 @@ export interface PayrollResponse {
   rows: PayrollRow[];
   history: { month: string; paid: number }[];
 }
+
+// --- physical measurements (מדדים גופניים) -----------------------------------
+
+export type FitnessMetric = 'heightCm' | 'weightKg' | 'bodyFatPct' | 'broadJumpCm' | 'verticalJumpCm' | 'sprintSec';
+
+export interface FitnessTest {
+  id: string;
+  childId: string;
+  /// yyyy-MM-ddT00:00:00.000Z — a calendar day.
+  measuredAt: string;
+  heightCm: number | null;
+  weightKg: number | null;
+  bodyFatPct: number | null;
+  broadJumpCm: number | null;
+  verticalJumpCm: number | null;
+  sprintSec: number | null;
+  notes: string | null;
+}
+
+export interface FitnessChild {
+  id: string;
+  firstName: string;
+  lastName: string;
+  birthDate: string | null;
+  gender: Gender;
+  photoUrl: string | null;
+}
+
+/// One child and their whole history, oldest test first.
+export interface FitnessEntry {
+  child: FitnessChild;
+  tests: FitnessTest[];
+}
+
+export interface FitnessTeam {
+  group: HomeworkTeam;
+  retestDays: number;
+  players: FitnessEntry[];
+}

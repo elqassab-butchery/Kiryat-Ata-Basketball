@@ -24,6 +24,7 @@ const TABS = [
   { to: '/app/games', key: 'games' },
   { to: '/app/payments', key: 'payments' },
   { to: '/app/homework', key: 'homework', labelKey: 'homework.tab' },
+  { to: '/app/fitness', key: 'fitness', labelKey: 'fitness.tab' },
   { to: '/app/schedule', key: 'schedule' },
   { to: '/app/children', key: 'children' },
   { to: '/app/camps', key: 'camps', labelKey: 'camps.tab' },

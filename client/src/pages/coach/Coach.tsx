@@ -13,13 +13,14 @@ import { TeamFilter } from '../../components/TeamFilter';
 import { BirthdayAlert } from '../../components/BirthdayAlert';
 import { LeagueLink } from '../../components/LeagueLink';
 import { HomeworkManager } from '../../components/HomeworkManager';
+import { FitnessManager } from '../../components/FitnessManager';
 import { Badge, Empty, ErrorNote, Loading, Modal, Stat, toLocalPhone } from '../../components/ui';
 import { RideListModal } from '../../components/RideList';
 import { GRADES, type GameEvent, type Gender, type Grade } from '../../api/types';
 import { Field, PhoneInput, isValidLocalPhone } from '../../components/ui';
 import { monthLabel } from '../admin/Payroll';
 
-type Tab = 'attendance' | 'teams' | 'practices' | 'games' | 'homework' | 'pay';
+type Tab = 'attendance' | 'teams' | 'practices' | 'games' | 'homework' | 'fitness' | 'pay';
 
 /**
  * A coach's own area: mark today's attendance, look back at past sessions,
@@ -97,6 +98,7 @@ export function CoachPage() {
     { key: 'practices', label: t('coach.upcomingPractices') },
     { key: 'games', label: t('coach.upcomingGames') },
     { key: 'homework', label: t('homework.tab') },
+    { key: 'fitness', label: `📈 ${t('fitness.tab')}` },
     // An admin coaching every team has no salary of their own here.
     ...(isAdmin ? [] : [{ key: 'pay' as Tab, label: `💼 ${t('coach.myPay')}` }]),
   ];
@@ -119,7 +121,7 @@ export function CoachPage() {
       </div>
 
       <div style={{ margin: '14px 0' }}>
-        <TeamFilter teams={teams} selectedId={teamId} onSelect={setTeamId} allowAll={tab !== 'attendance'} />
+        <TeamFilter teams={teams} selectedId={teamId} onSelect={setTeamId} allowAll={tab !== 'attendance' && tab !== 'fitness'} />
       </div>
 
       {tab === 'attendance' ? (
@@ -274,6 +276,7 @@ export function CoachPage() {
       ) : null}
 
       {tab === 'homework' ? <HomeworkManager apiBase="/coach" teams={teams} teamId={teamId} /> : null}
+      {tab === 'fitness' ? <FitnessManager apiBase="/coach" teams={teams} teamId={teamId} /> : null}
 
       {tab === 'pay' ? <CoachPay /> : null}
 

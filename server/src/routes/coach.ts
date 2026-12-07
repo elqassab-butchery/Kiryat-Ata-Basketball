@@ -16,6 +16,7 @@ import { getBirthdaysToday } from '../services/birthdays';
 import { getAttendanceSummary, parseAttendanceDate } from '../services/attendance';
 import { getActiveSeason } from '../services/season';
 import { staffHomeworkRouter } from '../services/homework';
+import { staffFitnessRouter } from '../services/fitness';
 import { rideList, setRideChoice } from '../services/rides';
 import { currentMonth, MONTH_RE, paidByMonth, payrollFor } from '../services/payroll';
 
@@ -61,6 +62,8 @@ coachRouter.use(requireAuth, requireCoach);
 
 // Homework (/api/coach/homework…) — a coach sets it for their own teams only.
 coachRouter.use(staffHomeworkRouter({ groupsWhere: (req) => myGroupsWhere(req.user!), assertGroup: assertOwnsGroup }));
+// Physical measurements (/api/coach/fitness…) — for the coach's own teams only.
+coachRouter.use(staffFitnessRouter({ groupsWhere: (req) => myGroupsWhere(req.user!) }));
 
 // GET /api/coach/events/:id/ride-list — the ride for one of the coach's own games
 coachRouter.get(
