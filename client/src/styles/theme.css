@@ -1507,7 +1507,7 @@ table.table tbody tr:hover {
   white-space: nowrap;
 }
 
-/// Forced left-to-right, for phone numbers and identifiers.
+/* Forced left-to-right, for phone numbers and identifiers. */
 .ltr {
   direction: ltr;
   display: inline-block;

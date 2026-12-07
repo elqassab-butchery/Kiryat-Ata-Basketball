@@ -118,7 +118,8 @@ export function FitnessProgress({
                     </div>
                     {change.delta !== null ? (
                       <span className={`fitness-delta is-${change.trend}`} title={t('fitness.sincePrevious')}>
-                        {change.trend === 'better' ? '▲' : change.trend === 'worse' ? '▼' : '•'}{' '}
+                        {/* The arrow follows the number; the colour says whether that is good. */}
+                        {change.delta > 0 ? '▲' : change.delta < 0 ? '▼' : '•'}{' '}
                         <span className="num ltr">{formatDelta(metric.key, change.delta)}</span>
                       </span>
                     ) : null}

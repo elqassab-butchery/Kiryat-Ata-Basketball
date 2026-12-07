@@ -114,7 +114,7 @@ export function FitnessManager({
         </div>
       ) : (
         <>
-          <div className="grid-3">
+          <div className="grid grid-3">
             <Stat icon="👥" label={t('fitness.players')} value={players.length} />
             <Stat icon="✅" label={t('fitness.measuredRecently', { days: retest })} value={measured} tone="green" />
             <Stat icon="⏰" label={t('fitness.dueCount')} value={due} tone={due > 0 ? 'danger' : undefined} />
@@ -378,7 +378,7 @@ function EditTest({ apiBase, test, onClose, onSaved }: { apiBase: string; test: 
         <Field label={t('fitness.date')}>
           <input className="input ltr" type="date" value={day} max={todayIso()} onChange={(e) => setDay(e.target.value)} />
         </Field>
-        <div className="grid-2">
+        <div className="grid grid-2">
           {METRICS.map((m) => (
             <Field key={m.key} label={`${m.icon} ${t(`fitness.metrics.${m.key}`)} (${t(`fitness.units.${m.key}`)})`}>
               <input
