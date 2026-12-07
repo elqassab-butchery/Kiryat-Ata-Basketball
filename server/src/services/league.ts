@@ -18,7 +18,7 @@ import { getActiveSeason } from './season';
 
 const SITE = 'https://ibasketball.co.il';
 const API = `${SITE}/wp-json/sportspress/v2`;
-const HEADERS = { 'User-Agent': 'KiryatAtaBasketball/1.0 (+https://kiryatata-basketball.vercel.app)', Accept: 'application/json' };
+const HEADERS = { 'User-Agent': 'KiryatAtaBasketball/1.0 (+https://kiryat-ata-basketball.vercel.app)', Accept: 'application/json' };
 
 interface SpEvent {
   id: number;
